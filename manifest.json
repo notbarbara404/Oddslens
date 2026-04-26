@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "OddsLens",
+  "version": "0.7.2",
+  "description": "Trade Polymarket predictions from your X.com feed. Live odds overlay, instant quick-buy, portfolio & P&L tracking.",
+  "homepage_url": "https://oddslens.vercel.app/privacy",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://clob-v2.polymarket.com/*",
+    "https://gamma-api.polymarket.com/*",
+    "https://data-api.polymarket.com/*",
+    "https://polygon-rpc.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://api.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

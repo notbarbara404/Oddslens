@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Specular top sheen -->
+    <div class="app-specular" aria-hidden></div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="logo-icon">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none">
+            <circle cx="10" cy="10" r="7" stroke="#818cf8" stroke-width="1.5"/>
+            <circle cx="10" cy="10" r="3" fill="#6366f1"/>
+          </svg>
+        </div>
+        <span class="brand-name">OddsLens</span>
+        <span id="modeBadge" class="mode-badge mode-signal" title="Trading mode off">
+          <span class="mode-badge-dot"></span>
+          SIGNAL
+        </span>
+      </div>
+      <div class="header-right">
+        <span class="version">v0.7</span>
+        <label class="toggle" title="Enable scanning">
+          <input type="checkbox" id="toggleEnabled" checked />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="statusBar">
+      <span class="status-dot"></span>
+      <span class="status-text">Scanning active</span>
+      <span class="status-count" id="matchCount">0 matches today</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="activity" title="Recent matches & hot markets">
+        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 7h2l2-4 3 8 2-4h1"/>
+        </svg>
+        <span>Activity</span>
+      </button>
+      <button class="tab" data-tab="portfolio" title="Positions & P&L">
+        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 10V4M6 10V6M10 10V2M2 12h10"/>
+        </svg>
+        <span>Portfolio</span>
+      </button>
+      <button class="tab" data-tab="wallet" title="Wallet & keys">
+        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="1.5" y="3" width="11" height="8" rx="1.5"/>
+          <path d="M9 7h2"/>
+        </svg>
+        <span>Wallet</span>
+      </button>
+      <button class="tab" data-tab="settings" title="Settings">
+        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="7" cy="7" r="2"/><path d="M7 1v2M7 11v2M1 7h2M11 7h2"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </div>
+
+    <!-- ======================= ACTIVITY ======================= -->
+    <div class="tab-content active" id="tab-activity">
+      <div class="section-label">Hot in your feed</div>
+      <div id="hotFeed" class="hot-feed"></div>
+
+      <div class="section-label section-label-row">
+        <span>Recent matches</span>
+        <button id="clearMatchesBtn" class="section-link" type="button" hidden>Clear</button>
+      </div>
+      <div id="recentMatches" class="recent-list"></div>
+
+      <div class="activity-footer">
+        <a href="https://polymarket.com" target="_blank" rel="noopener" class="footer-link">
+          Open Polymarket
+          <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 3h7v7M13 3L6 10"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- ======================= PORTFOLIO ======================= -->
+    <div class="tab-content" id="tab-portfolio">
+      <!-- Empty state: trading off -->
+      <div id="portfolioTradingOff" class="empty-state" hidden>
+        <div class="empty-icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="11" width="14" height="10" rx="2"/>
+            <path d="M8 11V8a4 4 0 018 0v3"/>
+          </svg>
+        </div>
+        <div class="empty-title">Trading mode is off</div>
+        <div class="empty-text">Turn on trading to track positions and P&amp;L.</div>
+        <button class="btn-accent" id="enableTradingFromPortfolio">Enable trading</button>
+      </div>
+
+      <!-- Empty state: no wallet -->
+      <div id="portfolioNoWallet" class="empty-state" hidden>
+        <div class="empty-icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+            <path d="M16 13h2.5"/>
+            <path d="M3 10h18"/>
+          </svg>
+        </div>
+        <div class="empty-title">No wallet imported</div>
+        <div class="empty-text">Import a private key in Wallet tab to see positions.</div>
+        <button class="btn-accent" id="goToWalletFromPortfolio">
+          Go to Wallet
+          <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6h6M6 3l3 3-3 3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Populated -->
+      <div id="portfolioMain" hidden>
+        <div class="summary-slab">
+          <div class="sum-row">
+            <span class="sum-label">Total value</span>
+            <span id="sumTotal" class="sum-value mono">$0.00</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-label">24h P&amp;L</span>
+            <span id="sumPnl" class="sum-pnl">
+              <span class="mono">$0.00</span>
+              <span class="pnl-pct">0.0%</span>
+            </span>
+          </div>
+          <svg id="pnlSpark" class="pnl-spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden></svg>
+          <div class="timeframe">
+            <button class="tf-btn tf-active" data-tf="24h">24H</button>
+            <button class="tf-btn" data-tf="7d">7D</button>
+            <button class="tf-btn" data-tf="30d">30D</button>
+            <button class="tf-btn" data-tf="all">ALL</button>
+          </div>
+        </div>
+
+        <div class="positions-head">
+          <span>Open positions · <span id="positionsCount" class="mono">0</span></span>
+          <button class="pos-sort">Size ▾</button>
+        </div>
+        <div id="positionsList" class="positions-list"></div>
+      </div>
+    </div>
+
+    <!-- ======================= WALLET ======================= -->
+    <div class="tab-content" id="tab-wallet">
+      <!-- Import flow -->
+      <div id="walletImport">
+        <div class="section-label">Import private key</div>
+
+        <div class="info-note">
+          Stored locally on your device, encrypted with your password. Never
+          sent anywhere.
+        </div>
+
+        <div class="field">
+          <label class="field-label">Private key (64-hex)</label>
+          <input type="password" id="pkInput" class="input mono" placeholder="0x…" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label class="field-label">Encryption password</label>
+          <input type="password" id="pwInput" class="input" placeholder="Choose a strong password" autocomplete="new-password" />
+          <span class="field-hint">Unlocks the key each session. Auto-locks after 15 min idle.</span>
+        </div>
+
+        <button id="btnImportWallet" class="btn-accent" disabled>
+          Encrypt &amp; import
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6h6M6 3l3 3-3 3"/>
+          </svg>
+        </button>
+        <span class="or-note">WalletConnect support coming in v0.8.</span>
+      </div>
+
+      <!-- Locked state — wallet imported but session has no plaintext key.
+           Surfaced after auto-lock or a fresh browser launch. -->
+      <div id="walletLocked" hidden>
+        <div class="wallet-slab wallet-slab-locked">
+          <div class="wallet-head">
+            <div class="wallet-ava wallet-ava-locked">
+              <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="3" y="6" width="8" height="6" rx="1"/>
+                <path d="M5 6V4a2 2 0 014 0v2"/>
+              </svg>
+            </div>
+            <div class="wallet-info">
+              <div id="walletAddrLocked" class="wallet-addr mono">0x----…----</div>
+              <div class="wallet-chain">Locked · enter password to trade</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">Password</label>
+          <input type="password" id="pwUnlock" class="input" placeholder="Wallet password" autocomplete="current-password" />
+          <span id="unlockError" class="field-hint" style="color:#ef4444"></span>
+        </div>
+        <button id="btnUnlockWallet" class="btn-accent" disabled>
+          Unlock
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6h6M6 3l3 3-3 3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Connected state -->
+      <div id="walletConnected" hidden>
+        <div class="wallet-slab">
+          <div class="wallet-head">
+            <div class="wallet-ava"></div>
+            <div class="wallet-info">
+              <div id="walletAddr" class="wallet-addr mono">0x----…----</div>
+              <div id="walletChainLine" class="wallet-chain">Polygon · unlocked</div>
+            </div>
+            <button id="btnLockWallet" class="wallet-lock" title="Lock wallet">
+              <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="6" width="8" height="6" rx="1"/>
+                <path d="M5 6V4a2 2 0 014 0v2"/>
+              </svg>
+            </button>
+          </div>
+          <div class="balances">
+            <div class="bal">
+              <span class="bal-label">USDC</span>
+              <span id="balUsdc" class="bal-value mono">$0.00</span>
+            </div>
+            <div class="bal">
+              <span class="bal-label">MATIC (approvals)</span>
+              <span id="balMatic" class="bal-value mono">0.000</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">Quick-trade defaults</div>
+        <div class="pref-row">
+          <span>Default amount</span>
+          <select id="prefDefaultAmount" class="pref-select mono">
+            <option>10</option><option selected>25</option><option>100</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <span>Max per click</span>
+          <select id="prefMaxPerClick" class="pref-select mono">
+            <option>50</option><option selected>100</option><option>500</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <span>Daily max</span>
+          <select id="prefDailyMax" class="pref-select mono">
+            <option>100</option><option selected>500</option><option>2000</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <span>Slippage tolerance</span>
+          <select id="prefSlippage" class="pref-select mono">
+            <option>1%</option><option selected>2%</option><option>3%</option><option>5%</option>
+          </select>
+        </div>
+
+        <div class="section-label" style="margin-top:14px">Security</div>
+        <div class="pref-row">
+          <span>Auto-lock</span>
+          <select id="prefAutoLock" class="pref-select">
+            <option>5 min</option><option selected>15 min</option><option>60 min</option>
+          </select>
+        </div>
+        <button id="btnRevokeAllowance" class="btn-outline">Revoke Polymarket allowance</button>
+        <button id="btnRemoveWallet" class="btn-danger">Remove wallet</button>
+      </div>
+    </div>
+
+    <!-- ======================= SETTINGS ======================= -->
+    <div class="tab-content" id="tab-settings">
+      <!-- Trading mode master switch -->
+      <div class="section-label">Trading mode</div>
+      <div class="site-row">
+        <span class="site-name">Enable trading from overlay &amp; popup</span>
+        <label class="toggle">
+          <input type="checkbox" id="tradingMode" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div class="row-note">
+        When off, OddsLens only shows market signals. No wallet UI, no buy buttons, no P&amp;L.
+      </div>
+
+      <!-- Sources -->
+      <div class="section-label">Scan mode</div>
+      <div class="mode-selector">
+        <button class="mode-btn active" data-mode="verified">Verified</button>
+        <button class="mode-btn" data-mode="all">All tweets</button>
+        <button class="mode-btn" data-mode="custom">My list</button>
+      </div>
+
+      <div class="section-label">
+        <button class="accordion-head" id="verifiedAccordionBtn" aria-expanded="false">
+          <span>Verified sources</span>
+          <svg viewBox="0 0 10 6" width="8" height="6" fill="none" stroke="currentColor" stroke-width="1.5" class="accordion-chev">
+            <path d="M1 1l4 4 4-4"/>
+          </svg>
+        </button>
+      </div>
+      <div id="verifiedAccordionBody" class="accordion-body">
+        <div class="accordion-inner">
+          <div class="source-list" id="sourceList"></div>
+        </div>
+      </div>
+
+      <div class="section-label">Add custom @handle</div>
+      <div class="add-source">
+        <input type="text" id="customHandle" placeholder="@username" class="input" />
+        <button id="addSourceBtn" class="btn-sm">Add</button>
+      </div>
+      <div class="source-list" id="customSourceList"></div>
+
+      <!-- Sensitivity -->
+      <div class="section-label">Match sensitivity</div>
+      <div class="slider-wrap">
+        <input type="range" id="sensitivity" min="1" max="5" value="3" class="slider" />
+        <div class="slider-labels">
+          <span>Strict</span><span>Balanced</span><span>Loose</span>
+        </div>
+      </div>
+
+      <!-- Sites -->
+      <div class="section-label">Sites</div>
+      <div class="site-toggles" id="siteToggles"></div>
+
+      <!-- Performance preset -->
+      <div class="section-label">Performance</div>
+      <div class="pref-row">
+        <span>Mode</span>
+        <select id="perfPreset" class="pref-select">
+          <option value="battery">Battery</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="aggressive">Aggressive</option>
+        </select>
+      </div>
+
+      <!-- AI (collapsed accordion) -->
+      <div class="section-label">
+        <button class="accordion-head" id="aiAccordionBtn" aria-expanded="false">
+          <span>AI matching</span>
+          <svg viewBox="0 0 10 6" width="8" height="6" fill="none" stroke="currentColor" stroke-width="1.5" class="accordion-chev">
+            <path d="M1 1l4 4 4-4"/>
+          </svg>
+        </button>
+      </div>
+      <div id="aiAccordionBody" class="accordion-body">
+        <div class="accordion-inner">
+          <div class="field">
+            <label class="field-label">Enable AI matching</label>
+            <label class="toggle">
+              <input type="checkbox" id="llmEnabled" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="field">
+            <label class="field-label">API Key</label>
+            <input type="password" id="llmApiKey" placeholder="sk-..." class="input" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="field-label">Model</label>
+            <select id="llmModel" class="input select">
+              <option value="gpt-5-mini">GPT-5 Mini (recommended)</option>
+              <option value="gpt-5-nano">GPT-5 Nano</option>
+              <option value="gpt-4o-mini">GPT-4o Mini</option>
+              <option value="gpt-4o">GPT-4o</option>
+              <option value="custom">Custom…</option>
+            </select>
+          </div>
+          <div class="field" id="customModelField" style="display:none">
+            <label class="field-label">Custom Model ID</label>
+            <input type="text" id="llmCustomModel" placeholder="model-name" class="input" />
+          </div>
+          <div class="field">
+            <label class="field-label">Base URL</label>
+            <input type="text" id="llmBaseUrl" placeholder="https://api.openai.com/v1" class="input" />
+          </div>
+          <button id="testLLM" class="btn-outline">Test connection</button>
+          <div id="llmTestResult" class="test-result"></div>
+        </div>
+      </div>
+
+      <!-- Embeddings (collapsed) -->
+      <div class="section-label">
+        <button class="accordion-head" id="embAccordionBtn" aria-expanded="false">
+          <span>Semantic embeddings</span>
+          <svg viewBox="0 0 10 6" width="8" height="6" fill="none" stroke="currentColor" stroke-width="1.5" class="accordion-chev">
+            <path d="M1 1l4 4 4-4"/>
+          </svg>
+        </button>
+      </div>
+      <div id="embAccordionBody" class="accordion-body">
+        <div class="accordion-inner">
+          <div class="site-row">
+            <span class="site-name">Enable embeddings</span>
+            <label class="toggle">
+              <input type="checkbox" id="embeddingsEnabled" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="field">
+            <label class="field-label">Provider</label>
+            <select id="embeddingProvider" class="input select">
+              <option value="local">Local (on-device, English, free)</option>
+              <option value="openai">OpenAI API</option>
+            </select>
+          </div>
+          <div class="site-row">
+            <span class="site-name" id="embeddingStats">Embedded: --</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Developer (hidden advanced) -->
+      <div class="section-label">
+        <button class="accordion-head" id="devAccordionBtn" aria-expanded="false">
+          <span>Developer</span>
+          <svg viewBox="0 0 10 6" width="8" height="6" fill="none" stroke="currentColor" stroke-width="1.5" class="accordion-chev">
+            <path d="M1 1l4 4 4-4"/>
+          </svg>
+        </button>
+      </div>
+      <div id="devAccordionBody" class="accordion-body">
+        <div class="accordion-inner">
+          <button id="clearCache" class="btn-outline">Clear market cache</button>
+          <div class="site-row">
+            <span class="site-name">Verbose debug logs</span>
+            <label class="toggle">
+              <input type="checkbox" id="debugEnabled" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="site-row">
+            <span class="site-name">Eval mode</span>
+            <label class="toggle">
+              <input type="checkbox" id="evalMode" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <button id="refreshHealth" class="btn-outline">Refresh diagnostics</button>
+          <pre id="healthOutput" class="diag-output"></pre>
+          <div id="evalSummary" class="diag-output">Eval off.</div>
+          <div class="dev-btns">
+            <button id="evalRefresh" class="btn-outline">Refresh</button>
+            <button id="evalExport" class="btn-outline">Export JSON</button>
+            <button id="evalClear" class="btn-outline">Clear</button>
+          </div>
+          <pre id="evalMisses" class="diag-output scrollable"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
