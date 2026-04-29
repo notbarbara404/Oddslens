@@ -50,8 +50,7 @@ const inFlightLLM = new Map();
 // Leaderboard. No fee is charged to the user — monetization comes from
 // Polymarket's builder treasury.
 //
-// v0.8 TODO: fill in real bytes32 code before first mainnet submit.
-const BUILDER_CODE = ""; // empty = unregistered, orders submit without attribution
+const BUILDER_CODE = "0xbdf413cc40f9d3fb748ad66a6d6d9df6bf678770847248b9faeb94e0853e075b";
 
 /* ═════════════════ Wallet session (memory-only plaintext key) ═════════════════ */
 
